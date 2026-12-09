@@ -1,0 +1,434 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Safety Net (Default-Deny)
+    match /{document=**} { allow read, write: if false; }
+
+    // =========================================================================
+    // Primitive Helpers
+    // =========================================================================
+    function incoming() { return request.resource.data; }
+    function existing() { return resource.data; }
+    function isSignedIn() { return request.auth != null; }
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+    function isValidUpperCode(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen && val.matches('^[A-Z0-9\\-]+$');
+    }
+    function isValidSha256(val) {
+      return val is string && val.size() == 64 && val.matches('^[a-f0-9]+$');
+    }
+
+    // Bootstrapped Admin + /admins/{uid} collection
+    function isAdmin() {
+      return isVerifiedUser() && (
+        request.auth.token.email == 'MuhammadPPKN@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    // Staff RBAC via /staffUsers/{uid}
+    function isAuthorizedStaff(allowedRoles) {
+      return isAdmin() || (
+        isVerifiedUser() &&
+        exists(/databases/$(database)/documents/staffUsers/$(request.auth.uid)) &&
+        get(/databases/$(database)/documents/staffUsers/$(request.auth.uid)).data.active == true &&
+        get(/databases/$(database)/documents/staffUsers/$(request.auth.uid)).data.role in allowedRoles
+      );
+    }
+
+    // =========================================================================
+    // Validation Blueprints (Synchronized with firebase-blueprint.json)
+    // =========================================================================
+    function isValidStageTimestamps(tsMap) {
+      return tsMap is map &&
+        tsMap.keys().hasAll(['REQ']) &&
+        tsMap.keys().hasOnly(['REQ', 'VER', 'APP', 'PAID', 'REJ']) &&
+        tsMap.REQ is timestamp && tsMap.REQ <= request.time &&
+        (!('VER' in tsMap) || (tsMap.VER is timestamp && tsMap.VER <= request.time)) &&
+        (!('APP' in tsMap) || (tsMap.APP is timestamp && tsMap.APP <= request.time)) &&
+        (!('PAID' in tsMap) || (tsMap.PAID is timestamp && tsMap.PAID <= request.time)) &&
+        (!('REJ' in tsMap) || (tsMap.REJ is timestamp && tsMap.REJ <= request.time));
+    }
+
+    function isValidRefundRequest(data) {
+      return data.keys().hasAll([
+          'ACCT_ID',
+          'CASE_ID',
+          'NAMA_PLG',
+          'NO_TLP',
+          'ALAMAT',
+          'PERUMAHAN',
+          'KECAMATAN',
+          'KPP',
+          'CUSTOMER_TYPE',
+          'CONTACT_METHOD',
+          'INPUTER',
+          'CODE',
+          'KETERANGAN',
+          'STATUS',
+          'PIC',
+          'PIC_SAAT_INI',
+          'KETERANGAN_CC',
+          'KETERANGAN_CASE',
+          'lookupId',
+          'createdByUid',
+          'updatedByUid',
+          'stageTimestamps',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'ACCT_ID',
+          'CASE_ID',
+          'NAMA_PLG',
+          'NO_TLP',
+          'ALAMAT',
+          'PERUMAHAN',
+          'KECAMATAN',
+          'KPP',
+          'CUSTOMER_TYPE',
+          'CONTACT_METHOD',
+          'INPUTER',
+          'CODE',
+          'KETERANGAN',
+          'STATUS',
+          'PIC',
+          'PIC_SAAT_INI',
+          'KETERANGAN_CC',
+          'KETERANGAN_CASE',
+          'NOMINAL',
+          'lookupId',
+          'createdByUid',
+          'updatedByUid',
+          'stageTimestamps',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        isValidUpperCode(data.ACCT_ID, 4, 40) &&
+        isValidUpperCode(data.CASE_ID, 4, 40) &&
+        data.NAMA_PLG is string && data.NAMA_PLG.size() >= 2 && data.NAMA_PLG.size() <= 120 &&
+        data.NO_TLP is string && data.NO_TLP.size() >= 4 && data.NO_TLP.size() <= 24 &&
+        data.ALAMAT is string && data.ALAMAT.size() >= 2 && data.ALAMAT.size() <= 300 &&
+        data.PERUMAHAN is string && data.PERUMAHAN.size() <= 120 &&
+        data.KECAMATAN is string && data.KECAMATAN.size() <= 100 &&
+        data.KPP is string && data.KPP.size() <= 60 &&
+        data.CUSTOMER_TYPE is string && data.CUSTOMER_TYPE in ['NC', 'TR-09', 'BPPD'] &&
+        data.CONTACT_METHOD is string && data.CONTACT_METHOD.size() >= 2 && data.CONTACT_METHOD.size() <= 60 &&
+        data.INPUTER is string && data.INPUTER.size() >= 2 && data.INPUTER.size() <= 120 &&
+        data.CODE is string && data.CODE in ['SLA-TECH', 'AREA-N/A', 'CUST-CHG', 'PAY-ERR'] &&
+        data.KETERANGAN is string && data.KETERANGAN.size() <= 1000 &&
+        data.STATUS is string && data.STATUS in ['REQ', 'VER', 'APP', 'PAID', 'REJ'] &&
+        data.PIC is string && data.PIC in ['CS', 'TEKNIS', 'FINANCE'] &&
+        data.PIC_SAAT_INI is string && data.PIC_SAAT_INI in ['CS', 'TEKNIS', 'FINANCE'] &&
+        data.KETERANGAN_CC is string && data.KETERANGAN_CC.size() <= 1000 &&
+        data.KETERANGAN_CASE is string && data.KETERANGAN_CASE.size() <= 500 &&
+        (!('NOMINAL' in data) || (data.NOMINAL is number && data.NOMINAL >= 0 && data.NOMINAL <= 1000000000)) &&
+        isValidId(data.lookupId) && data.lookupId.size() >= 16 &&
+        isValidId(data.createdByUid) &&
+        isValidId(data.updatedByUid) &&
+        isValidStageTimestamps(data.stageTimestamps) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidRefundLookup(data) {
+      return data.keys().hasAll([
+          'requestId',
+          'ACCT_ID',
+          'CUSTOMER_TYPE',
+          'NAMA_MASKED',
+          'fullPhoneHash',
+          'STATUS',
+          'PIC_SAAT_INI',
+          'stageTimestamps',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'requestId',
+          'ACCT_ID',
+          'CUSTOMER_TYPE',
+          'NAMA_MASKED',
+          'fullPhoneHash',
+          'STATUS',
+          'PIC_SAAT_INI',
+          'NOMINAL',
+          'stageTimestamps',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        isValidId(data.requestId) &&
+        isValidUpperCode(data.ACCT_ID, 4, 40) &&
+        data.CUSTOMER_TYPE is string && data.CUSTOMER_TYPE in ['NC', 'TR-09', 'BPPD'] &&
+        data.NAMA_MASKED is string && data.NAMA_MASKED.size() >= 1 && data.NAMA_MASKED.size() <= 120 &&
+        isValidSha256(data.fullPhoneHash) &&
+        data.STATUS is string && data.STATUS in ['REQ', 'VER', 'APP', 'PAID', 'REJ'] &&
+        data.PIC_SAAT_INI is string && data.PIC_SAAT_INI in ['CS', 'TEKNIS', 'FINANCE'] &&
+        (!('NOMINAL' in data) || (data.NOMINAL is number && data.NOMINAL >= 0 && data.NOMINAL <= 1000000000)) &&
+        isValidStageTimestamps(data.stageTimestamps) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidStaffUser(data) {
+      return data.keys().hasAll(['email', 'displayName', 'role', 'active', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['email', 'displayName', 'role', 'active', 'createdAt', 'updatedAt']) &&
+        data.email is string && data.email.size() >= 5 && data.email.size() <= 160 &&
+        data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 120 &&
+        data.role is string && data.role in ['CS', 'TECH', 'FINANCE', 'ADMIN'] &&
+        data.active is bool &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidAdminUser(data) {
+      return data.keys().hasAll(['email', 'createdAt']) &&
+        data.keys().hasOnly(['email', 'createdAt']) &&
+        data.email is string && data.email.size() >= 5 && data.email.size() <= 160 &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidSystemSentinel(data) {
+      return data.keys().hasAll(['seeded', 'seededByUid', 'updatedAt']) &&
+        data.keys().hasOnly(['seeded', 'seededByUid', 'updatedAt']) &&
+        data.seeded is bool &&
+        isValidId(data.seededByUid) &&
+        data.updatedAt is timestamp;
+    }
+
+    // =========================================================================
+    // Collection 1: /refundRequests (Private Internal PIC Portal - PII Protected)
+    // =========================================================================
+    match /refundRequests/{requestId} {
+      allow get: if isValidId(requestId) && isAuthorizedStaff(['CS', 'TECH', 'FINANCE', 'ADMIN']);
+      allow list: if isAuthorizedStaff(['CS', 'TECH', 'FINANCE', 'ADMIN']) &&
+        existing().STATUS in ['REQ', 'VER', 'APP', 'PAID', 'REJ'];
+
+      allow create: if isVerifiedUser() &&
+        isValidId(requestId) &&
+        isValidRefundRequest(incoming()) &&
+        incoming().createdByUid == request.auth.uid &&
+        incoming().updatedByUid == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        (
+          (isAuthorizedStaff(['CS']) && incoming().STATUS == 'REQ') ||
+          (isAdmin() && incoming().STATUS in ['REQ', 'VER', 'APP', 'PAID'])
+        ) &&
+        existsAfter(/databases/$(database)/documents/refundLookups/$(incoming().lookupId)) &&
+        getAfter(/databases/$(database)/documents/refundLookups/$(incoming().lookupId)).data.STATUS == incoming().STATUS &&
+        getAfter(/databases/$(database)/documents/refundLookups/$(incoming().lookupId)).data.PIC_SAAT_INI == incoming().PIC_SAAT_INI &&
+        getAfter(/databases/$(database)/documents/refundLookups/$(incoming().lookupId)).data.requestId == requestId;
+
+      allow update: if isVerifiedUser() &&
+        isValidId(requestId) &&
+        isValidRefundRequest(incoming()) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().createdByUid == existing().createdByUid &&
+        incoming().updatedByUid == request.auth.uid &&
+        incoming().lookupId == existing().lookupId &&
+        incoming().ACCT_ID == existing().ACCT_ID &&
+        incoming().CASE_ID == existing().CASE_ID &&
+        incoming().CUSTOMER_TYPE == existing().CUSTOMER_TYPE &&
+        (!(existing().STATUS in ['PAID', 'REJ']) || isAdmin()) &&
+        existsAfter(/databases/$(database)/documents/refundLookups/$(incoming().lookupId)) &&
+        getAfter(/databases/$(database)/documents/refundLookups/$(incoming().lookupId)).data.STATUS == incoming().STATUS &&
+        getAfter(/databases/$(database)/documents/refundLookups/$(incoming().lookupId)).data.PIC_SAAT_INI == incoming().PIC_SAAT_INI &&
+        getAfter(/databases/$(database)/documents/refundLookups/$(incoming().lookupId)).data.updatedAt == request.time &&
+        (
+          // Action 1: CS Intake / Handoff to TEKNIS (REQ -> REQ with PIC TEKNIS or CS notes)
+          (
+            isAuthorizedStaff(['CS', 'ADMIN']) &&
+            existing().STATUS == 'REQ' &&
+            incoming().STATUS == 'REQ' &&
+            incoming().PIC in ['CS', 'TEKNIS'] &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'CODE',
+              'PIC',
+              'PIC_SAAT_INI',
+              'KETERANGAN_CC',
+              'KETERANGAN_CASE',
+              'updatedAt',
+              'updatedByUid'
+            ])
+          ) ||
+          // Action 2: Technical Field Verification -> VER (or update while REQ/VER)
+          (
+            isAuthorizedStaff(['TECH', 'ADMIN']) &&
+            existing().STATUS in ['REQ', 'VER'] &&
+            incoming().STATUS in ['REQ', 'VER'] &&
+            incoming().PIC == 'TEKNIS' &&
+            incoming().KETERANGAN_CASE.size() >= 3 &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'STATUS',
+              'CODE',
+              'PIC',
+              'PIC_SAAT_INI',
+              'KETERANGAN_CC',
+              'KETERANGAN_CASE',
+              'stageTimestamps',
+              'updatedAt',
+              'updatedByUid'
+            ])
+          ) ||
+          // Action 3: Finance Approval Queue / Disbursement -> APP or PAID
+          (
+            isAuthorizedStaff(['FINANCE', 'ADMIN']) &&
+            existing().STATUS in ['REQ', 'VER', 'APP'] &&
+            incoming().STATUS in ['APP', 'PAID'] &&
+            incoming().PIC == 'FINANCE' &&
+            incoming().KETERANGAN_CASE.size() >= 3 &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'STATUS',
+              'CODE',
+              'PIC',
+              'PIC_SAAT_INI',
+              'KETERANGAN_CC',
+              'KETERANGAN_CASE',
+              'stageTimestamps',
+              'updatedAt',
+              'updatedByUid'
+            ])
+          ) ||
+          // Action 4: Rejection -> REJ
+          (
+            isAuthorizedStaff(['CS', 'TECH', 'FINANCE', 'ADMIN']) &&
+            !(existing().STATUS in ['PAID', 'REJ']) &&
+            incoming().STATUS == 'REJ' &&
+            incoming().KETERANGAN_CASE.size() >= 3 &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'STATUS',
+              'CODE',
+              'PIC',
+              'PIC_SAAT_INI',
+              'KETERANGAN_CC',
+              'KETERANGAN_CASE',
+              'stageTimestamps',
+              'updatedAt',
+              'updatedByUid'
+            ])
+          ) ||
+          // Action 5: Admin Override / Correction
+          (
+            isAdmin() &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'STATUS',
+              'CODE',
+              'PIC',
+              'PIC_SAAT_INI',
+              'KETERANGAN_CC',
+              'KETERANGAN_CASE',
+              'KETERANGAN',
+              'NOMINAL',
+              'stageTimestamps',
+              'updatedAt',
+              'updatedByUid'
+            ])
+          )
+        );
+
+      allow delete: if isAdmin() && isValidId(requestId);
+    }
+
+    // =========================================================================
+    // Collection 2: /refundLookups (Public Masked Self-Service Index - No PII)
+    // =========================================================================
+    match /refundLookups/{lookupId} {
+      allow get: if isValidId(lookupId);
+      allow list: if false;
+
+      allow create: if isVerifiedUser() &&
+        isValidId(lookupId) &&
+        isValidRefundLookup(incoming()) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        isAuthorizedStaff(['CS', 'ADMIN']) &&
+        existsAfter(/databases/$(database)/documents/refundRequests/$(incoming().requestId));
+
+      allow update: if isVerifiedUser() &&
+        isValidId(lookupId) &&
+        isValidRefundLookup(incoming()) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().requestId == existing().requestId &&
+        incoming().CUSTOMER_TYPE == existing().CUSTOMER_TYPE &&
+        incoming().ACCT_ID == existing().ACCT_ID &&
+        isAuthorizedStaff(['CS', 'TECH', 'FINANCE', 'ADMIN']) &&
+        existsAfter(/databases/$(database)/documents/refundRequests/$(incoming().requestId)) &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'STATUS',
+          'PIC_SAAT_INI',
+          'stageTimestamps',
+          'updatedAt',
+          'NOMINAL',
+          'NAMA_MASKED'
+        ]);
+
+      allow delete: if isAdmin() && isValidId(lookupId);
+    }
+
+    // =========================================================================
+    // Collection 3: /staffUsers (Internal PIC RBAC Profiles)
+    // =========================================================================
+    match /staffUsers/{userId} {
+      allow get: if isVerifiedUser() && isValidId(userId) && (request.auth.uid == userId || isAdmin());
+      allow list: if isAdmin() && existing().active in [true, false];
+      allow create: if isAdmin() &&
+        isValidId(userId) &&
+        isValidStaffUser(incoming()) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isAdmin() &&
+        isValidId(userId) &&
+        isValidStaffUser(incoming()) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'role', 'active', 'updatedAt']);
+      allow delete: if isAdmin() && isValidId(userId);
+    }
+
+    // =========================================================================
+    // Collection 4: /admins
+    // =========================================================================
+    match /admins/{userId} {
+      allow get: if isVerifiedUser() && isValidId(userId) && (request.auth.uid == userId || isAdmin());
+      allow list: if isAdmin() && existing().email is string;
+      allow create: if isAdmin() &&
+        isValidId(userId) &&
+        isValidAdminUser(incoming()) &&
+        incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isAdmin() && isValidId(userId);
+    }
+
+    // =========================================================================
+    // Collection 5 & 6: Connectivity & Demo Seed Sentinel
+    // =========================================================================
+    match /test/connection {
+      allow get: if true;
+      allow list, write: if false;
+    }
+
+    match /system/seedStatus {
+      allow get: if isAuthorizedStaff(['CS', 'TECH', 'FINANCE', 'ADMIN']);
+      allow list: if false;
+      allow create: if isAdmin() &&
+        isValidSystemSentinel(incoming()) &&
+        incoming().seededByUid == request.auth.uid &&
+        incoming().updatedAt == request.time;
+      allow update: if isAdmin() &&
+        isValidSystemSentinel(incoming()) &&
+        incoming().seededByUid == request.auth.uid &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['seeded', 'seededByUid', 'updatedAt']);
+      allow delete: if isAdmin();
+    }
+  }
+}

@@ -1,0 +1,364 @@
+{
+  "entities": {
+    "RefundRequest": {
+      "title": "RefundRequest",
+      "description": "Catatan internal lengkap permohonan pengembalian dana sesuai skema kolom database existing (ACCT_ID, CASE_ID, NAMA_PLG, NO_TLP, ALAMAT, PERUMAHAN, KECAMATAN, KPP, CUSTOMER_TYPE, CONTACT_METHOD, INPUTER, CODE, KETERANGAN, STATUS, PIC, PIC_SAAT_INI, KETERANGAN_CC, KETERANGAN_CASE).",
+      "type": "object",
+      "properties": {
+        "ACCT_ID": {
+          "type": "string",
+          "description": "Nomor Akun / Nomor Registrasi layanan (NC / TR-09 / BPPD).",
+          "minLength": 4,
+          "maxLength": 40,
+          "pattern": "^[A-Z0-9-]+$"
+        },
+        "CASE_ID": {
+          "type": "string",
+          "description": "Nomor Kasus / Tiket Customer Service.",
+          "minLength": 4,
+          "maxLength": 40,
+          "pattern": "^[A-Z0-9-]+$"
+        },
+        "NAMA_PLG": {
+          "type": "string",
+          "description": "Nama lengkap pelanggan (PII).",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "NO_TLP": {
+          "type": "string",
+          "description": "Nomor telepon terdaftar pelanggan (PII).",
+          "minLength": 4,
+          "maxLength": 24
+        },
+        "ALAMAT": {
+          "type": "string",
+          "description": "Alamat pemasangan pelanggan (PII).",
+          "minLength": 2,
+          "maxLength": 300
+        },
+        "PERUMAHAN": {
+          "type": "string",
+          "description": "Nama perumahan atau kawasan.",
+          "maxLength": 120
+        },
+        "KECAMATAN": {
+          "type": "string",
+          "description": "Nama kecamatan lokasi pelanggan.",
+          "maxLength": 100
+        },
+        "KPP": {
+          "type": "string",
+          "description": "Wilayah / Unit KPP pelayanan.",
+          "maxLength": 60
+        },
+        "CUSTOMER_TYPE": {
+          "type": "string",
+          "description": "Kode jenis registrasi/layanan pelanggan.",
+          "enum": ["NC", "TR-09", "BPPD"]
+        },
+        "CONTACT_METHOD": {
+          "type": "string",
+          "description": "Kanal masuk pengajuan pelanggan.",
+          "minLength": 2,
+          "maxLength": 60
+        },
+        "INPUTER": {
+          "type": "string",
+          "description": "Nama atau identitas petugas CS penginput data.",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "CODE": {
+          "type": "string",
+          "description": "Kode alasan klaim/verifikasi.",
+          "enum": ["SLA-TECH", "AREA-N/A", "CUST-CHG", "PAY-ERR"]
+        },
+        "KETERANGAN": {
+          "type": "string",
+          "description": "Keterangan awal pengajuan dari Form Registrasi Baru.",
+          "maxLength": 1000
+        },
+        "STATUS": {
+          "type": "string",
+          "description": "Status alur dokumen refund saat ini.",
+          "enum": ["REQ", "VER", "APP", "PAID", "REJ"]
+        },
+        "PIC": {
+          "type": "string",
+          "description": "Tim PIC yang menangani pembaruan terakhir.",
+          "enum": ["CS", "TEKNIS", "FINANCE"]
+        },
+        "PIC_SAAT_INI": {
+          "type": "string",
+          "description": "Posisi tim PIC yang sedang memproses dokumen saat ini.",
+          "enum": ["CS", "TEKNIS", "FINANCE"]
+        },
+        "KETERANGAN_CC": {
+          "type": "string",
+          "description": "Catatan koordinasi Customer Care / internal.",
+          "maxLength": 1000
+        },
+        "KETERANGAN_CASE": {
+          "type": "string",
+          "description": "Nomor BA Teknis, Nomor Voucher Finance, atau catatan penanganan kasus.",
+          "maxLength": 500
+        },
+        "NOMINAL": {
+          "type": "number",
+          "description": "Nominal pengembalian dana dalam IDR (opsional)."
+        },
+        "lookupId": {
+          "type": "string",
+          "description": "ID dokumen indeks pelacakan publik di koleksi refundLookups.",
+          "minLength": 16,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_-]+$"
+        },
+        "createdByUid": {
+          "type": "string",
+          "description": "UID Firebase staf/admin yang mendaftarkan dokumen.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_-]+$"
+        },
+        "updatedByUid": {
+          "type": "string",
+          "description": "UID Firebase staf/admin yang terakhir memperbarui dokumen.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_-]+$"
+        },
+        "stageTimestamps": {
+          "type": "object",
+          "description": "Peta stempel waktu setiap tahap (REQ, VER, APP, PAID, REJ)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Stempel waktu server saat pembuatan dokumen."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Stempel waktu server saat pembaruan terakhir."
+        }
+      },
+      "required": [
+        "ACCT_ID",
+        "CASE_ID",
+        "NAMA_PLG",
+        "NO_TLP",
+        "ALAMAT",
+        "PERUMAHAN",
+        "KECAMATAN",
+        "KPP",
+        "CUSTOMER_TYPE",
+        "CONTACT_METHOD",
+        "INPUTER",
+        "CODE",
+        "KETERANGAN",
+        "STATUS",
+        "PIC",
+        "PIC_SAAT_INI",
+        "KETERANGAN_CC",
+        "KETERANGAN_CASE",
+        "lookupId",
+        "createdByUid",
+        "updatedByUid",
+        "stageTimestamps",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "RefundLookup": {
+      "title": "RefundLookup",
+      "description": "Indeks pelacakan mandiri pelanggan tanpa PII berdasarkan ACCT_ID dan NO_TLP.",
+      "type": "object",
+      "properties": {
+        "requestId": {
+          "type": "string",
+          "description": "ID dokumen induk di koleksi refundRequests.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_-]+$"
+        },
+        "ACCT_ID": {
+          "type": "string",
+          "description": "Nomor Akun / Registrasi pelanggan.",
+          "minLength": 4,
+          "maxLength": 40,
+          "pattern": "^[A-Z0-9-]+$"
+        },
+        "CUSTOMER_TYPE": {
+          "type": "string",
+          "description": "Kode jenis layanan (NC / TR-09 / BPPD).",
+          "enum": ["NC", "TR-09", "BPPD"]
+        },
+        "NAMA_MASKED": {
+          "type": "string",
+          "description": "Nama pelanggan yang disamarkan untuk privasi.",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "fullPhoneHash": {
+          "type": "string",
+          "description": "Hash SHA-256 satu arah dari digit nomor telepon.",
+          "minLength": 64,
+          "maxLength": 64,
+          "pattern": "^[a-f0-9]+$"
+        },
+        "STATUS": {
+          "type": "string",
+          "description": "Status alur dokumen refund saat ini.",
+          "enum": ["REQ", "VER", "APP", "PAID", "REJ"]
+        },
+        "PIC_SAAT_INI": {
+          "type": "string",
+          "description": "Posisi PIC yang sedang menangani tahap saat ini.",
+          "enum": ["CS", "TEKNIS", "FINANCE"]
+        },
+        "NOMINAL": {
+          "type": "number",
+          "description": "Nominal pengembalian dana dalam IDR (opsional)."
+        },
+        "stageTimestamps": {
+          "type": "object",
+          "description": "Peta stempel waktu setiap tahap untuk linimasa pelanggan."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Stempel waktu server saat pembuatan."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Stempel waktu server saat pembaruan."
+        }
+      },
+      "required": [
+        "requestId",
+        "ACCT_ID",
+        "CUSTOMER_TYPE",
+        "NAMA_MASKED",
+        "fullPhoneHash",
+        "STATUS",
+        "PIC_SAAT_INI",
+        "stageTimestamps",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "StaffUser": {
+      "title": "StaffUser",
+      "description": "Profil staf PIC internal dan hak akses perannya (CS, TECH, FINANCE, ADMIN).",
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string",
+          "format": "email",
+          "description": "Alamat email Google terverifikasi milik staf.",
+          "minLength": 5,
+          "maxLength": 160
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Nama tampilan staf.",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "role": {
+          "type": "string",
+          "description": "Peran tim operasional.",
+          "enum": ["CS", "TECH", "FINANCE", "ADMIN"]
+        },
+        "active": {
+          "type": "boolean",
+          "description": "Status aktif akun staf."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Stempel waktu server saat akun staf ditambahkan."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Stempel waktu server saat akun staf diperbarui."
+        }
+      },
+      "required": ["email", "displayName", "role", "active", "createdAt", "updatedAt"]
+    },
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Penanda hak akses administrator sistem.",
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string",
+          "format": "email",
+          "description": "Email administrator.",
+          "minLength": 5,
+          "maxLength": 160
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Stempel waktu server."
+        }
+      },
+      "required": ["email", "createdAt"]
+    },
+    "SystemSentinel": {
+      "title": "SystemSentinel",
+      "description": "Dokumen metadata sistem seperti penanda seed demo dan cek konektivitas.",
+      "type": "object",
+      "properties": {
+        "seeded": {
+          "type": "boolean",
+          "description": "Menandai apakah data demo awal sudah diimpor."
+        },
+        "seededByUid": {
+          "type": "string",
+          "description": "UID admin yang menjalankan inisialisasi demo.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_-]+$"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Stempel waktu server."
+        }
+      },
+      "required": ["seeded", "seededByUid", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/refundRequests/{requestId}": {
+      "schema": { "$ref": "#/entities/RefundRequest" },
+      "description": "Koleksi privat catatan pengembalian dana untuk Portal PIC Internal (hanya dapat diakses oleh staf terotorisasi dan admin)."
+    },
+    "/refundLookups/{lookupId}": {
+      "schema": { "$ref": "#/entities/RefundLookup" },
+      "description": "Koleksi indeks pelacakan pelanggan tanpa PII yang di-hash dari ACCT_ID dan 4 digit akhir NO_TLP (hanya mendukung get tunggal, list dilarang)."
+    },
+    "/staffUsers/{userId}": {
+      "schema": { "$ref": "#/entities/StaffUser" },
+      "description": "Daftar pengguna PIC internal dan peran operasionalnya (CS, TECH, FINANCE, ADMIN)."
+    },
+    "/admins/{userId}": {
+      "schema": { "$ref": "#/entities/AdminUser" },
+      "description": "Daftar administrator sistem yang terotorisasi."
+    },
+    "/test/connection": {
+      "schema": { "$ref": "#/entities/SystemSentinel" },
+      "description": "Dokumen uji konektivitas Firestore saat aplikasi dijalankan."
+    },
+    "/system/seedStatus": {
+      "schema": { "$ref": "#/entities/SystemSentinel" },
+      "description": "Dokumen sentinel agar seeding data demo hanya dijalankan satu kali."
+    }
+  }
+}

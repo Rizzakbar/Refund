@@ -1,0 +1,6 @@
+{
+  "name": "AquaGrid Portal Pengembalian Dana",
+  "description": "Sistem Registrasi & Pelacakan Pengembalian Dana (Refund) untuk kode NC, TR-09, dan BPPD dengan Portal Pelanggan dan Portal PIC Internal.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
